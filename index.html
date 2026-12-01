@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -26,30 +26,30 @@
 </style>
 </head>
 <body>
-<header><h1>📚 My Library</h1><div>PDF, पेज और नोट्स — देखें और डाउनलोड करें</div></header>
+<header><h1>📚 My Library</h1><div>PDFs, pages and notes — view and download</div></header>
 <main>
-  <input id="search" placeholder="🔍 खोजें...">
+  <input id="search" placeholder="🔍 Search...">
 
   <section id="login" class="box" hidden>
-    <h2>🔐 एडमिन लॉगिन</h2>
+    <h2>🔐 Admin Login</h2>
     <input id="repo" placeholder="username/repository">
     <input id="token" type="password" placeholder="GitHub token" autocomplete="off">
-    <button id="loginBtn">लॉगिन</button>
+    <button id="loginBtn">Login</button>
   </section>
 
   <section id="admin" hidden>
     <div class="box">
-      <h2>⬆️ फाइल अपलोड करें</h2>
-      <input id="fileTitle" placeholder="शीर्षक (खाली छोड़ सकते हैं)">
+      <h2>⬆️ Upload a File</h2>
+      <input id="fileTitle" placeholder="Title (optional)">
       <input id="file" type="file" accept=".pdf,.html,.htm">
-      <button id="uploadBtn">अपलोड</button>
+      <button id="uploadBtn">Upload</button>
     </div>
     <div class="box">
-      <h2>✍️ टेक्स्ट / प्रॉम्प्ट लिखें</h2>
-      <input id="noteTitle" placeholder="शीर्षक">
-      <textarea id="noteText" rows="6" placeholder="यहाँ लिखें..."></textarea>
-      <button id="noteBtn">पब्लिश करें</button>
-      <button id="cancelBtn" class="alt" hidden>रद्द करें</button>
+      <h2>✍️ Write Text / Prompt</h2>
+      <input id="noteTitle" placeholder="Title">
+      <textarea id="noteText" rows="6" placeholder="Write here..."></textarea>
+      <button id="noteBtn">Publish</button>
+      <button id="cancelBtn" class="alt" hidden>Cancel</button>
     </div>
   </section>
 
@@ -62,7 +62,7 @@
 const $ = id => document.getElementById(id);
 let items = [], token = "", repo = "", editing = null, busy = false, timer;
 
-// GitHub Pages के पते से repository का नाम अपने-आप भरें
+// Auto-fill the repository name from the GitHub Pages address
 if (location.hostname.endsWith(".github.io")) {
   const user = location.hostname.split(".")[0];
   const first = location.pathname.split("/")[1];
@@ -115,9 +115,9 @@ async function run(task) {
   if (busy) return;
   busy = true;
   document.querySelectorAll("button").forEach(b => b.disabled = true);
-  toast("काम चल रहा है...");
+  toast("Please wait...");
   try { await task(); }
-  catch (e) { toast("❌ नहीं हो पाया: " + e.message + "। Token, repository और इंटरनेट जाँचें।"); }
+  catch (e) { toast("❌ Failed: " + e.message + ". Check your token, repository and internet."); }
   busy = false;
   document.querySelectorAll("button").forEach(b => b.disabled = false);
 }
@@ -149,15 +149,15 @@ function el(tag, text, cls = "") {
 
 function copy(text) {
   navigator.clipboard.writeText(text)
-    .then(() => toast("✓ कॉपी हो गया"))
-    .catch(() => prompt("इसे कॉपी करें:", text));
+    .then(() => toast("✓ Copied"))
+    .catch(() => prompt("Copy this:", text));
 }
 
 function render() {
   const q = $("search").value.toLowerCase();
   const shown = items.filter(i => (i.title + " " + (i.text || "")).toLowerCase().includes(q));
   $("list").innerHTML = "";
-  if (!shown.length) $("list").append(el("div", "अभी यहाँ कुछ नहीं है।", "box"));
+  if (!shown.length) $("list").append(el("div", "Nothing here yet.", "box"));
 
   shown.forEach(item => {
     const card = el("article", "", "box");
@@ -168,20 +168,20 @@ function render() {
     if (item.file) {
       const path = item.file.split("/").map(encodeURIComponent).join("/");
       const url = new URL(path, location.href.split("#")[0]).href;
-      card.append(link("👁 देखें", url), link("⬇ डाउनलोड", url, item.file.split("/").pop()),
-        button("🔗 लिंक", () => copy(url), "alt"));
+      card.append(link("👁 View", url), link("⬇ Download", url, item.file.split("/").pop()),
+        button("🔗 Copy link", () => copy(url), "alt"));
     } else {
       const url = location.href.split("#")[0] + "#" + item.id;
       const blob = URL.createObjectURL(new Blob([item.text], { type: "text/plain;charset=utf-8" }));
       card.append(el("p", item.text, "text"),
-        button("📋 टेक्स्ट कॉपी", () => copy(item.text)),
-        link("⬇ डाउनलोड", blob, item.title + ".txt"),
-        button("🔗 लिंक", () => copy(url), "alt"));
+        button("📋 Copy text", () => copy(item.text)),
+        link("⬇ Download", blob, item.title + ".txt"),
+        button("🔗 Copy link", () => copy(url), "alt"));
     }
 
     if (token) {
-      card.append(button("✏️ एडिट", () => edit(item), "alt"),
-        button("🗑 डिलीट", () => remove(item), "danger"));
+      card.append(button("✏️ Edit", () => edit(item), "alt"),
+        button("🗑 Delete", () => remove(item), "danger"));
     }
     $("list").append(card);
   });
@@ -189,17 +189,17 @@ function render() {
 
 function edit(item) {
   if (item.file) {
-    const title = prompt("नया शीर्षक:", item.title);
+    const title = prompt("New title:", item.title);
     if (title && title.trim()) run(async () => {
       await saveData(list => list.map(i => i.id === item.id ? { ...i, title: title.trim() } : i));
-      toast("✓ बदल गया");
+      toast("✓ Updated");
     });
     return;
   }
   editing = item.id;
   $("noteTitle").value = item.title;
   $("noteText").value = item.text;
-  $("noteBtn").textContent = "बदलाव सेव करें";
+  $("noteBtn").textContent = "Save changes";
   $("cancelBtn").hidden = false;
   $("noteTitle").scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -207,12 +207,12 @@ function edit(item) {
 function resetNote() {
   editing = null;
   $("noteTitle").value = $("noteText").value = "";
-  $("noteBtn").textContent = "पब्लिश करें";
+  $("noteBtn").textContent = "Publish";
   $("cancelBtn").hidden = true;
 }
 
 function remove(item) {
-  if (!confirm("'" + item.title + "' डिलीट करें?")) return;
+  if (!confirm("Delete '" + item.title + "'?")) return;
   run(async () => {
     await saveData(list => list.filter(i => i.id !== item.id));
     if (item.file) {
@@ -221,15 +221,15 @@ function remove(item) {
         body: JSON.stringify({ message: "delete file", sha: f.sha }) });
     }
     if (editing === item.id) resetNote();
-    toast("✓ डिलीट हो गया");
+    toast("✓ Deleted");
   });
 }
 
 $("uploadBtn").onclick = () => run(async () => {
   const file = $("file").files[0];
-  if (!file) return toast("पहले फाइल चुनें");
-  if (!/\.(pdf|html?)$/i.test(file.name)) return toast("सिर्फ़ PDF या HTML फाइल चुनें");
-  if (file.size > 25 * 1024 * 1024) return toast("फाइल 25 MB से छोटी रखें");
+  if (!file) return toast("Choose a file first");
+  if (!/\.(pdf|html?)$/i.test(file.name)) return toast("Choose only a PDF or HTML file");
+  if (file.size > 25 * 1024 * 1024) return toast("File must be smaller than 25 MB");
   const content = await new Promise((ok, fail) => {
     const r = new FileReader();
     r.onload = () => ok(r.result.split(",")[1]);
@@ -242,19 +242,19 @@ $("uploadBtn").onclick = () => run(async () => {
   const title = $("fileTitle").value.trim() || file.name;
   await saveData(list => [{ id, title, file: path }, ...list]);
   $("file").value = $("fileTitle").value = "";
-  toast("✓ अपलोड हो गया। लिंक 1-2 मिनट में चालू होगा।");
+  toast("✓ Uploaded. The link will work in 1-2 minutes.");
 });
 
 $("noteBtn").onclick = () => run(async () => {
   const title = $("noteTitle").value.trim();
   const text = $("noteText").value;
-  if (!title || !text.trim()) return toast("शीर्षक और टेक्स्ट दोनों लिखें");
+  if (!title || !text.trim()) return toast("Enter both a title and text");
   const id = editing || "i" + Date.now();
   await saveData(list => editing
     ? list.map(i => i.id === id ? { ...i, title, text } : i)
     : [{ id, title, text }, ...list]);
   resetNote();
-  toast("✓ सेव हो गया। बाकी लोगों को 1-2 मिनट में दिखेगा।");
+  toast("✓ Saved. Others will see it in 1-2 minutes.");
 });
 
 $("cancelBtn").onclick = resetNote;
@@ -278,15 +278,15 @@ $("loginBtn").onclick = () => run(async () => {
   token = $("token").value.trim();
   try {
     const info = await api("");
-    if (!info.permissions || !info.permissions.push) throw new Error("लिखने की अनुमति नहीं है");
+    if (!info.permissions || !info.permissions.push) throw new Error("No write permission");
     items = (await readData()).list;
   } catch (e) { token = ""; throw e; }
   $("token").value = "";
   $("login").hidden = true;
   $("admin").hidden = false;
-  $("adminToggle").textContent = "लॉगआउट";
+  $("adminToggle").textContent = "Logout";
   render();
-  toast("✓ लॉगिन हो गया");
+  toast("✓ Logged in");
 });
 
 fetch("data.json?t=" + Date.now())
@@ -298,7 +298,7 @@ fetch("data.json?t=" + Date.now())
     const target = $(location.hash.slice(1));
     if (target) target.scrollIntoView();
   })
-  .catch(() => { render(); toast("लिस्ट लोड नहीं हो पाई"); });
+  .catch(() => { render(); toast("Could not load the list"); });
 </script>
 </body>
 </html>
